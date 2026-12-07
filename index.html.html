@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아이디·비밀번호 보안 점검기</title>
+<style>
+:root{
+  --bg:#f1f5f9; --ink:#0f1f38; --sub:#58637a; --line:#d3dbe8; --card:#fff;
+  --accent:#0f766e; --accent-d:#0b5a54;
+  --danger:#b3261e; --danger-bg:#fde7e5;
+  --warn:#8a5300; --warn-bg:#fff0d6;
+  --ok:#166534; --ok-bg:#dff5e6;
+  --idle:#4a5568; --idle-bg:#e6eaf1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.65 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{background:var(--ink);color:#fff;padding:36px 0 28px}
+header h1{margin:0 0 6px;font-size:2rem;letter-spacing:-.02em}
+header p{margin:0;color:#b8c3d9}
+main{padding-top:20px;padding-bottom:20px}
+footer{padding-bottom:40px;text-align:center}
+
+.notice{background:#fff8e1;border:1px solid #f0d58a;border-left:6px solid #e0a800;
+  border-radius:6px;padding:12px 16px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--accent);
+  border-radius:8px;padding:18px 20px}
+.card h2{margin:0 0 12px;font-size:1.2rem}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
+input[type=text],input[type=password]{width:100%;border:1px solid var(--line);border-radius:6px;
+  padding:10px 12px;font:inherit;color:inherit;background:#fff}
+input[type=range]{width:100%;accent-color:var(--accent)}
+fieldset{border:1px solid var(--line);border-radius:6px;margin:12px 0;padding:6px 12px 10px}
+legend{font-weight:600;font-size:.95rem;padding:0 6px}
+label.inline{display:inline-block;margin:6px 14px 0 0;font-weight:400}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+button{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0;
+  border-radius:6px;padding:10px 16px;cursor:pointer;margin-top:12px}
+button:hover{background:var(--accent-d)}
+button.sub{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+button.sub:hover{background:#e8f5f3}
+.pwrow{display:flex;gap:8px;align-items:center}
+.pwrow button{margin-top:0;white-space:nowrap}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+
+.badge{display:inline-block;padding:2px 12px;border-radius:999px;font-weight:700;font-size:.9rem;
+  background:var(--idle-bg);color:var(--idle)}
+.badge.lv-danger{background:var(--danger-bg);color:var(--danger)}
+.badge.lv-warn{background:var(--warn-bg);color:var(--warn)}
+.badge.lv-ok{background:var(--ok-bg);color:var(--ok)}
+.result{margin-top:14px}
+.reasons{margin:8px 0 0;padding-left:20px}
+.reasons li{margin:2px 0}
+
+.barwrap{height:14px;background:var(--idle-bg);border-radius:999px;overflow:hidden;margin-top:14px}
+.fill{height:100%;width:0;background:var(--idle);transition:width .25s}
+.fill.lv-danger{background:var(--danger)}
+.fill.lv-warn{background:#d98a00}
+.fill.lv-ok{background:#1f9d55}
+.levelline{margin:8px 0}
+.checks{list-style:none;margin:8px 0;padding:0}
+.checks li{padding:2px 0;color:var(--sub)}
+.checks li::before{content:"– ";font-weight:700}
+.checks li.pass{color:var(--ok);font-weight:600}
+.checks li.pass::before{content:"✓ "}
+.checks li.fail{color:var(--danger)}
+.checks li.fail::before{content:"✗ "}
+.tip{background:#eef6ff;border-left:4px solid #3b82f6;padding:8px 12px;border-radius:4px;margin:10px 0}
+.crack{margin:10px 0 0}
+.small{font-size:.85rem;color:var(--sub);margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{margin:0;padding:6px 12px;font-weight:600}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#genOut,#qGenOut{margin-top:12px;font-family:Consolas,Menlo,monospace}
+
+/* ===== 확장: 목차, 첫 화면, 소주제 ===== */
+html{scroll-behavior:smooth}
+.sec{scroll-margin-top:72px;margin-top:36px}
+.hero{padding:44px 0}
+.herogrid{display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:center}
+.hero h1{font-size:45px;line-height:1.3;word-break:keep-all;margin:0 0 16px}
+.hero .lead{font-size:1.05rem;line-height:1.75;color:#d5ddec;word-break:keep-all}
+.art{width:100%;max-width:220px;height:auto;justify-self:center}
+@media(max-width:760px){.herogrid{grid-template-columns:1fr}.hero h1{font-size:32px}}
+.eyebrow{margin:0;color:var(--accent);font-weight:700;font-size:.9rem}
+.sech{margin:2px 0 14px;font-size:30px;font-weight:800;letter-spacing:-.02em}
+.tcard{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:8px;padding:16px 20px;margin-bottom:14px}
+.tcard h3{margin:0 0 8px;font-size:22px;font-weight:800;color:var(--accent-d)}
+.tcard p,.tcard li,.intro,details p{font-size:18px;font-weight:400;line-height:1.8;color:#2b3750}.tcard p{margin:6px 0}.tcard ul{margin:6px 0;padding-left:22px}
+.intro{margin:0 0 14px}
+.fig{margin:12px 0 0}.fig img{width:220px;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block;cursor:zoom-in}.fig img.big{width:auto;cursor:zoom-out}
+.fig figcaption{font-size:.85rem;color:var(--sub);margin-top:6px}
+.todo{background:#fff3b0;padding:0 6px;border-radius:3px}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-size:19px;font-weight:800}
+details p{margin:8px 0 2px}
+
+@media(max-width:760px){.sech{font-size:26px}.tcard h3{font-size:20px}}
+
+/* 상단 메뉴: 왼쪽 끝(이름) ~ 오른쪽 끝(메뉴), 네모난 칸 */
+.topnav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:2px solid var(--ink)}
+.topnav .navin{display:flex;align-items:stretch;max-width:none;margin:0;padding:0}
+.brand{display:flex;align-items:center;padding:14px 28px;background:var(--ink);color:#fff;font-weight:800;font-size:1.15rem;text-decoration:none;white-space:nowrap}
+.topnav ul{display:flex;flex:1;margin:0;padding:0;list-style:none}
+.topnav li{flex:1;display:flex}
+.topnav li a{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 12px;border-left:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:1.05rem;text-decoration:none}
+.topnav li a:hover{background:#e8f5f3;color:var(--accent-d)}
+.topnav li a.on{background:var(--accent);color:#fff}
+@media(max-width:600px){.topnav .navin{flex-wrap:wrap}.brand{flex:1 0 100%;justify-content:center}.topnav ul{flex:1 0 100%}}
+
+.notice.warn{background:#fde7e5;border-color:#e8a8a2;border-left-color:#b3261e}
+code{background:#eef2f7;padding:0 4px;border-radius:3px}
+
+.src{font-size:.9rem;color:var(--sub);margin:10px 0 0;word-break:keep-all}
+.src a{color:var(--accent-d)}
+
+.sumrow{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sumrow h3{margin:0 0 4px;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.qh{margin:18px 0 10px;font-size:22px;font-weight:800;color:var(--accent-d)}
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="목차">
+  <div class="wrap navin">
+    <a class="brand" href="#top">비밀번호 지킴이</a>
+    <ul>
+      <li><a href="#checker">암호 판독</a></li>
+      <li><a href="#qna">Q&amp;A</a></li>
+    </ul>
+  </div>
+</nav>
+<header class="hero" id="top">
+  <div class="wrap herogrid">
+    <div>
+      <h1>안전한 비밀번호<br>자신의 개인정보를 지키는 자산!</h1>
+      <p class="lead">내 아이디에 개인정보가 드러나는지 확인하고, 비밀번호가 얼마나 안전한지 바로 점검해 보세요. 길이와 문자 종류를 골라 무작위 비밀번호도 만들 수 있습니다. 모든 과정은 브라우저 안에서만 처리되어 어디에도 전송되지 않습니다.</p>
+    </div>
+    <svg class="art" style="width:220px;max-width:100%;height:auto" viewBox="0 0 420 320" role="img" aria-label="노트북으로 비밀번호를 설정하는 사람 그림">
+      <circle cx="210" cy="160" r="150" fill="#e3f4f1"/>
+      <rect x="30" y="248" width="360" height="12" rx="6" fill="#0b5a54"/>
+      <rect x="60" y="260" width="10" height="46" fill="#0b5a54"/><rect x="350" y="260" width="10" height="46" fill="#0b5a54"/>
+      <rect x="70" y="100" width="190" height="124" rx="10" fill="#0f1f38"/>
+      <rect x="80" y="110" width="170" height="104" rx="5" fill="#fff"/>
+      <rect x="94" y="126" width="142" height="22" rx="4" fill="#eef2f7" stroke="#cbd5e1"/><circle cx="108" cy="137" r="4" fill="#0f1f38"/><circle cx="122" cy="137" r="4" fill="#0f1f38"/><circle cx="136" cy="137" r="4" fill="#0f1f38"/><circle cx="150" cy="137" r="4" fill="#0f1f38"/><circle cx="164" cy="137" r="4" fill="#0f1f38"/><circle cx="178" cy="137" r="4" fill="#0f1f38"/><circle cx="192" cy="137" r="4" fill="#0f1f38"/>
+      <rect x="94" y="160" width="142" height="9" rx="4.5" fill="#e2e8f0"/><rect x="94" y="160" width="118" height="9" rx="4.5" fill="#1f9d55"/>
+      <rect x="94" y="182" width="64" height="20" rx="4" fill="#0f766e"/>
+      <path d="M50 224h230l-14 24H64z" fill="#94a3b8"/>
+      <path d="M262 48l32 11v24c0 19-13 32-32 40-19-8-32-21-32-40V59z" fill="#0f766e"/>
+      <path d="M247 84l11 11 20-23" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="338" y="150" width="14" height="108" rx="7" fill="#cbd5e1"/>
+      <rect x="300" y="168" width="52" height="84" rx="20" fill="#f59e0b"/>
+      <path d="M310 188Q288 214 264 231" fill="none" stroke="#f59e0b" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="262" cy="232" r="7" fill="#f6d5b5"/>
+      <circle cx="326" cy="140" r="22" fill="#f6d5b5"/>
+      <path d="M304 138a22 22 0 0 1 44-6c-4-12-14-16-24-14s-20 8-20 20z" fill="#1f2937"/>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="checker" class="sec" hidden><h2 class="sech">암호 판독</h2>
+  <p id="jsWarn" class="notice warn" role="alert" hidden>
+    <strong>점검 기능이 동작하지 않고 있어요.</strong>
+    ① <code>script.js</code>가 <code>index.html</code>과 같은 폴더에 있는지, ② 파일 이름이 <code>script (1).js</code>처럼 바뀌지 않았는지, ③ 새 버전으로 덮어썼는지 확인해 보세요.
+    계속 안 되면 <code>index-single.html</code>을 열어 보세요. <span id="jsErr"></span>
+  </p>
+  <p class="notice" role="note">
+    <strong>실제로 쓰는 아이디·비밀번호는 입력하지 마세요.</strong>
+    입력값은 서버로 전송되지 않고 이 브라우저 안에서만 검사돼요. 모든 점수와 시간은 단순화한 참고용 추정치예요.
+  </p>
+  <noscript><p class="notice">이 페이지는 JavaScript가 켜져 있어야 동작해요.</p></noscript>
+
+  <div class="grid">
+    <!-- 1. 아이디 -->
+    <section class="card" aria-labelledby="h-id">
+      <h2 id="h-id">아이디 점검</h2>
+      <label for="uid">아이디</label>
+      <input id="uid" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="예: moon990315">
+      <label for="uname">내 이름 또는 별명 (선택)</label>
+      <input id="uname" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="아이디에 들어 있는지 비교해요">
+      <div class="result" aria-live="polite">
+        <span id="idBadge" class="badge">입력 대기</span>
+        <ul id="idReasons" class="reasons"><li>아이디를 입력하면 바로 점검해요.</li></ul>
+      </div>
+      <button id="idGen" type="button" class="sub">추천 아이디 만들기</button>
+      <div id="idList" class="chips" aria-label="추천 아이디 목록"></div>
+      <p id="idMsg" class="small" aria-live="polite"></p>
+    </section>
+
+    <!-- 2. 비밀번호 -->
+    <section class="card" aria-labelledby="h-pw">
+      <h2 id="h-pw">비밀번호 점검</h2>
+      <label for="pw">비밀번호</label>
+      <div class="pwrow">
+        <input id="pw" type="password" autocomplete="off" spellcheck="false" maxlength="64" placeholder="비밀번호 입력">
+        <button id="toggle" type="button" class="sub" aria-pressed="false">보기</button>
+      </div>
+      <div class="barwrap" aria-hidden="true"><div id="barFill" class="fill"></div></div>
+      <p class="levelline" aria-live="polite">강도: <strong id="levelText">입력 대기</strong> <span id="scoreText"></span></p>
+      <ul id="checks" class="checks">
+        <li data-k="len">12자 이상</li>
+        <li data-k="lower">소문자 포함</li>
+        <li data-k="upper">대문자 포함</li>
+        <li data-k="digit">숫자 포함</li>
+        <li data-k="special">특수문자 포함</li>
+      </ul>
+      <p id="tip" class="tip">비밀번호를 입력하면 개선 팁을 알려줘요.</p>
+      <ul id="pwWarns" class="reasons"></ul>
+      <p class="crack">예상 해독 시간(추정치): <strong id="crackText">-</strong></p>
+      <p class="small">초당 100억 번 시도하는 무차별 대입을 가정한 값이에요. 실제 환경에 따라 크게 달라져요.</p>
+    </section>
+
+    <!-- 3. 생성기 -->
+    <section class="card" aria-labelledby="h-gen">
+      <h2 id="h-gen">랜덤 비밀번호 생성기</h2>
+      <label for="len">길이: <strong id="lenOut">16</strong>자</label>
+      <input id="len" type="range" min="8" max="32" value="16">
+      <fieldset>
+        <legend>문자 종류</legend>
+        <label class="inline"><input type="checkbox" value="lower" checked> 소문자</label>
+        <label class="inline"><input type="checkbox" value="upper" checked> 대문자</label>
+        <label class="inline"><input type="checkbox" value="digit" checked> 숫자</label>
+        <label class="inline"><input type="checkbox" value="special" checked> 특수문자</label>
+      </fieldset>
+      <button id="gen" type="button">비밀번호 생성</button>
+      <input id="genOut" type="text" readonly aria-label="생성된 비밀번호" placeholder="여기에 생성돼요">
+      <div class="btnrow">
+        <button id="copy" type="button" class="sub">복사</button>
+        <button id="apply" type="button" class="sub">위 비밀번호 칸에 넣기</button>
+      </div>
+      <p id="genMsg" class="small" aria-live="polite"></p>
+    </section>
+
+    <!-- 4. 종합 -->
+    <section class="card" aria-labelledby="h-link">
+      <h2 id="h-link">연계 위험 &amp; 종합</h2>
+      <p class="levelline">종합 위험도: <span id="totalBadge" class="badge">입력 대기</span></p>
+      <p class="small">아래 세 항목 중 가장 나쁜 결과가 종합 위험도예요.</p>
+      <div aria-live="polite">
+        <div class="sumrow"><h3>아이디 <span id="sumIdBadge" class="badge">입력 대기</span></h3>
+          <ul id="sumIdList" class="reasons"><li>아이디를 입력하면 점검해요.</li></ul></div>
+        <div class="sumrow"><h3>비밀번호 <span id="sumPwBadge" class="badge">입력 대기</span></h3>
+          <ul id="sumPwList" class="reasons"><li>비밀번호를 입력하면 점검해요.</li></ul></div>
+        <div class="sumrow"><h3>연계 위험 <span id="linkBadge" class="badge">입력 대기</span></h3>
+          <ul id="linkReasons" class="reasons"><li>아이디와 비밀번호를 모두 입력하면 서로 닮았는지 확인해요.</li></ul></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section id="howto" class="sec">
+  <p class="eyebrow">소주제 1</p><h2 class="sech">강력한 아이디, 비밀번호를 만드는 방법</h2>
+  <article class="tcard"><h3>1.1 계정마다 다른 비밀번호 사용하기</h3>
+    <p>하나의 비밀번호를 여러 계정에 사용하는 것은 위험할 수 있습니다. 누군가 내 계정 중 하나의 비밀번호를 알아내면 해당 비밀번호를 사용하여 내 이메일 계정, 소셜 미디어 프로필, 심지어는 재산을 제어할 수도 있게 됩니다.</p><p class="src">출처: <a href="https://support.google.com/websearch/answer/15077462?hl=ko" target="_blank" rel="noopener noreferrer">안전한 비밀번호를 만드는 방법 - Google 검색 고객센터</a> (일부 발췌)</p></article>
+  <article class="tcard"><h3>1.2 길고 기억하기 쉬운 비밀번호 사용하기</h3>
+    <p>비밀번호가 길면 더 안전하므로, 12자 이상으로 만드는 것이 좋습니다. 기억하기 쉬운 비밀번호를 만들기 위해 다음을 활용할 수 있습니다.</p>
+    <ul><li>노래 가사</li><li>영화 또는 도서 인용문</li><li>의미 있는 문구</li><li>약어(한 문장에 있는 각 단어의 첫 글자를 포함한 비밀번호 등)</li></ul><p class="src">출처: <a href="https://support.google.com/websearch/answer/15077462?hl=ko" target="_blank" rel="noopener noreferrer">안전한 비밀번호를 만드는 방법 - Google 검색 고객센터</a> (일부 발췌)</p></article>
+  <article class="tcard"><h3>1.3 개인 정보 및 일반적인 단어 피하기</h3>
+    <p>비밀번호를 만들 때 타인이 알 수 있거나 쉽게 찾을 수 있는 정보는 사용하지 마세요. 간단한 단어, 일반적인 문구, 알아보기 쉬운 패턴도 피해야 합니다. 예를 들어 다음과 같은 단어와 문구는 피하는 것이 좋습니다.</p>
+    <ul><li>'password' 또는 'let me in'과 같은 뻔한 비밀번호</li><li>'abcd' 또는 '1234'와 같은 연속된 문자</li><li>'qwerty' 또는 'qazwsx'와 같은 키보드 패턴</li><li>중요한 생일이나 연도</li></ul><p class="src">출처: <a href="https://support.google.com/websearch/answer/15077462?hl=ko" target="_blank" rel="noopener noreferrer">안전한 비밀번호를 만드는 방법 - Google 검색 고객센터</a> (일부 발췌)</p></article>
+</section>
+
+<section id="why" class="sec">
+  <p class="eyebrow">소주제 2</p><h2 class="sech">개인정보가 중요한 이유</h2>
+  <p class="intro">개인 정보 보호는 한 번 유출되면 되돌리기 어렵고, 보이스피싱이나 명의도용 같은 2차 범죄로 직결될 수 있기 때문에 꼭 중요합니다.</p>
+  <article class="tcard"><h3>2.1 개인의 안전과 재산 보호</h3>
+    <p>개인정보는 전자상거래·금융거래·데이터 경제의 핵심 자원이지만, 한 번 유출되면 완전히 회수하기 어렵고 피해 규모조차 파악하기 힘듭니다. 유출된 정보는 스팸, 보이스피싱, 사기 등 범죄와 재산 피해, 사생활 침해로 직결되므로 반드시 보호해야 합니다.</p>
+    <p class="src">출처: <a href="https://www.privacy.go.kr/front/contents/cntntsView.do?contsNo=34" target="_blank" rel="noopener noreferrer">개인정보 보호 포털 - 개인정보 보호의 필요성</a></p></article>
+  <article class="tcard"><h3>2.2 개인정보 자기결정권</h3>
+    <p>내 개인정보가 언제, 누구에게, 어떤 목적으로 쓰이는지 알 권리와, 잘못된 정보를 고치거나 삭제·처리정지를 요구할 수 있는 '개인정보 자기결정권'은 헌법이 보장하는 정보주체의 기본 권리입니다.</p>
+    <p class="src">출처: <a href="https://pipc.go.kr/np/default/page.do?mCode=D030010000" target="_blank" rel="noopener noreferrer">개인정보보호위원회 - 개인정보 자기결정권</a></p></article>
+  <article class="tcard"><h3>2.3 미래 대응 방법의 중요성</h3>
+    <p>인공지능(AI)이 방대한 데이터를 학습하는 시대가 오면서 기존 방식만으로는 유출 위험을 막기 어렵습니다. 따라서 데이터를 암호화·가명화해 안전하게 활용하는 '개인정보보호 강화기술(PET)'을 도입하고, 글로벌 기준(EU GDPR 등)에 맞춘 강력한 보호 체계를 갖추는 것이 필수적입니다.</p>
+    <p class="src">출처: 2023년도 개인정보보호 월간동향 VOL.1 (제1호).pdf</p></article>
+</section>
+
+<section id="solve" class="sec">
+  <p class="eyebrow">소주제 3</p><h2 class="sech">계정정보 노출시 해결방안</h2>
+  <article class="tcard"><h3>3.1 개인정보 노출 데이터베이스</h3>
+    <p>최근 3년간 국내·외 개인정보 노출 탐지 현황입니다. 2021년 16,625, 2022년 19,366, 2023년 20,999(단위: 페이지)로 해마다 늘었고, 2023년에는 전년보다 8.4% 증가했습니다.</p>
+    <figure class="fig"><img style="width:220px;max-width:100%;height:auto" src="data:image/png;base64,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" alt="최근 3년간 국내·외 개인정보 노출 탐지 현황 막대그래프. 2021년 16,625, 2022년 19,366, 2023년 20,999로 8.4% 증가">
+    <figcaption class="src">출처: 2023년 개인정보 침해현황 및 안전관리방안 리플렛.pdf</figcaption></figure></article>
+  <article class="tcard"><h3>3.2 개인정보침해 신고센터 이용방법</h3>
+    <p><strong>신고·상담 신청 대상</strong></p>
+    <ul><li>개인정보처리자로부터 개인정보에 관한 권리 또는 이익을 침해받은 당사자 또는 법정대리인</li></ul>
+    <p><strong>신고·상담 신청 방법</strong></p>
+    <ul>
+      <li>개인정보침해 신고센터 웹사이트(<a href="https://privacy.kisa.or.kr" target="_blank" rel="noopener noreferrer">https://privacy.kisa.or.kr</a>)를 통한 인터넷 신청을 원칙으로 하고 있으며, 이용자의 편의를 위해 팩스, 우편도 가능합니다.</li>
+      <li>다만 상담의 경우 원하는 시간(365일×24시간)에 ☎118로 전화하시면 언제 어디서나 상담이 가능합니다.</li>
+      <li>전화로 접수된 상담은 상담원이 관련 내용을 안내하고 종결됩니다.</li>
+    </ul>
+    <p class="src">출처: 2023년 개인정보 침해현황 및 안전관리방안 리플렛.pdf</p></article>
+</section>
+
+<section id="qna" class="sec" hidden>
+  <h2 class="sech">Q&amp;A</h2>
+  <h3 class="qh">빠른 비밀번호 도구</h3>
+  <div class="grid">
+    <section class="card" aria-labelledby="h-qgen">
+      <h2 id="h-qgen">비밀번호 랜덤 생성</h2>
+      <label for="qLen">길이: <strong id="qLenOut">16</strong>자</label>
+      <input id="qLen" type="range" min="8" max="32" value="16">
+      <fieldset><legend>문자 종류</legend><label class="inline"><input type="checkbox" value="lower" checked> 소문자</label><label class="inline"><input type="checkbox" value="upper" checked> 대문자</label><label class="inline"><input type="checkbox" value="digit" checked> 숫자</label><label class="inline"><input type="checkbox" value="special" checked> 특수문자</label></fieldset>
+      <button id="qGen" type="button">비밀번호 생성</button>
+      <input id="qGenOut" type="text" readonly aria-label="생성된 비밀번호" placeholder="여기에 생성돼요">
+      <div class="btnrow"><button id="qCopy" type="button" class="sub">복사</button><button id="qToCheck" type="button" class="sub">오른쪽 판독 칸에 넣기</button></div>
+      <p id="qMsg" class="small" aria-live="polite"></p>
+    </section>
+    <section class="card" aria-labelledby="h-qchk">
+      <h2 id="h-qchk">비밀번호 판독</h2>
+      <label for="qPw">비밀번호</label>
+      <div class="pwrow"><input id="qPw" type="password" autocomplete="off" spellcheck="false" maxlength="64" placeholder="비밀번호 입력"><button id="qToggle" type="button" class="sub" aria-pressed="false">보기</button></div>
+      <div class="barwrap" aria-hidden="true"><div id="qBar" class="fill"></div></div>
+      <p class="levelline" aria-live="polite">강도: <strong id="qLevel">입력 대기</strong></p>
+      <ul id="qProblems" class="reasons"></ul>
+      <p id="qTip" class="tip">비밀번호를 입력하면 바로 점검해요.</p>
+      <p class="crack">예상 해독 시간(추정치): <strong id="qCrack">-</strong></p>
+    </section>
+  </div>
+  <h3 class="qh">자주 묻는 질문</h3>
+  <details><summary>이 사이트에 입력한 비밀번호는 어디로 전송되나요?</summary><p>어디로도 전송·저장되지 않고 브라우저 안에서만 계산돼요. 그래도 실제로 쓰는 비밀번호는 입력하지 마세요.</p></details>
+  <details><summary>비밀번호는 몇 자 이상이 좋나요?</summary><p>이 사이트는 12자 이상을 기준으로 점검해요. 길수록 추측하거나 대입하기 어려워집니다.</p></details>
+  <details><summary>특수문자만 넣으면 안전한가요?</summary><p>아니요. 'P@ssw0rd'처럼 흔한 단어를 글자만 바꾼 형태는 추측하기 쉬워요. 길이와 예측하기 어려운 조합이 더 중요합니다.</p></details>
+  <details><summary>내 계정정보가 노출된 것 같으면 어떻게 하나요?</summary><p>같은 비밀번호를 쓰는 계정까지 모두 바꾸고, 피해가 의심되면 위 3.2의 신고센터를 이용하세요.</p></details>
+</section>
+</main>
+
+<footer class="wrap small">대학 과제용 학습 사이트 · 점검 결과는 참고용이며 실제 보안을 보장하지 않아요.</footer>
+<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(e.message)});</script>
+<script>
+(function(){
+  var home=['top','howto','why','solve'].map(function(i){return document.getElementById(i)});
+  var checker=document.getElementById('checker'), qna=document.getElementById('qna');
+  function route(){
+    var h=location.hash, view=h==='#checker'?'checker':h==='#qna'?'qna':'home';
+    checker.hidden=view!=='checker'; qna.hidden=view!=='qna';
+    home.forEach(function(e){e.hidden=view!=='home'});
+    document.querySelectorAll('.topnav li a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===h)});
+    if(view!=='home'){window.scrollTo(0,0);return}
+    var t=h?document.getElementById(h.slice(1)):null;
+    if(t)t.scrollIntoView();
+  }
+  window.addEventListener('hashchange',route);route();
+  document.querySelectorAll('.fig img').forEach(function(img){
+    img.title='클릭하면 원래 크기로 보여요';
+    img.addEventListener('click',function(){var big=img.classList.toggle('big');img.style.width=big?'auto':'220px'});
+  });
+})();
+</script>
+<script>
+'use strict';
+/* 아이디·비밀번호 보안 점검기 — 모든 계산은 브라우저 안에서만 이루어지고 서버로 전송되지 않는다.
+   화면에 값을 쓸 때는 textContent만 사용해서 XSS를 막는다. */
+
+// ===== 데이터 =====
+const COMMON_PW = ['123456','12345678','123456789','1234','password','passw0rd','qwerty','qwer1234',
+  'abc123','111111','000000','iloveyou','admin','letmein','welcome','1q2w3e4r','asdf1234','dragon','monkey','sunshine'];
+const COMMON_ID = ['admin','administrator','root','test','tester','user','guest','master','manager',
+  'abc','abcd','qwer','temp','info','support','default'];
+const SETS = {
+  lower:'abcdefghijklmnopqrstuvwxyz', upper:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  digit:'0123456789', special:'!@#$%^&*()-_=+[]{};:,.?'
+};
+const ADJ = ['blue','quiet','swift','amber','lunar','misty','brave','cozy','bright','calm','wild','silver'];
+const NOUN = ['fox','owl','river','maple','comet','panda','cloud','pine','falcon','harbor','tiger','willow'];
+const ADJ_KO = ['푸른','고요한','빛나는','엉뚱한','느긋한','용감한','따뜻한','반짝이는','수줍은','씩씩한','은빛','달콤한'];
+const NOUN_KO = ['여우','부엉이','고래','단풍','혜성','판다','구름','소나무','매','항구','호랑이','버드나무'];
+const LEVEL = { ok:{cls:'lv-ok',text:'안전'}, warn:{cls:'lv-warn',text:'주의'}, danger:{cls:'lv-danger',text:'위험'} };
+const RANK = { ok:0, warn:1, danger:2 };
+
+const $ = (id) => document.getElementById(id);
+
+// ===== 유틸 =====
+// 암호학적으로 안전한 난수 (Math.random 대신 crypto.getRandomValues, 모듈로 편향 제거)
+function rnd(n){
+  const a = new Uint32Array(1), max = Math.floor(4294967296 / n) * n;
+  do { crypto.getRandomValues(a); } while (a[0] >= max);
+  return a[0] % n;
+}
+function worst(list){ return list.reduce((m, l) => RANK[l] > RANK[m] ? l : m, 'ok'); }
+function fillList(ul, items){
+  ul.textContent = '';
+  items.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+}
+function setBadge(el, level, text){
+  el.className = 'badge' + (level ? ' ' + LEVEL[level].cls : '');
+  el.textContent = text || (level ? LEVEL[level].text : '입력 대기');
+}
+function lcsLen(a, b){ // 가장 긴 공통 부분 문자열 길이
+  let best = 0, prev = new Array(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++){
+    const cur = new Array(b.length + 1).fill(0);
+    for (let j = 1; j <= b.length; j++){
+      if (a[i-1] === b[j-1]){ cur[j] = prev[j-1] + 1; if (cur[j] > best) best = cur[j]; }
+    }
+    prev = cur;
+  }
+  return best;
+}
+function hasSeq(s, n){ // 1234, abcd, 4321 같은 연속 문자
+  const alnum = /[a-z0-9]/;
+  for (let i = 0; i <= s.length - n; i++){
+    for (const d of [1, -1]){
+      let ok = true;
+      for (let j = 1; j < n; j++){
+        const p = s[i+j-1], c = s[i+j];
+        if (!alnum.test(p) || !alnum.test(c) || c.charCodeAt(0) - p.charCodeAt(0) !== d){ ok = false; break; }
+      }
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+
+// ===== 개인정보 패턴 검사 (아이디·비밀번호 공통) =====
+function personalHits(s, name, withEmail){
+  const r = [], low = s.toLowerCase(), digits = s.replace(/\D/g, '');
+  const md = '(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])';
+  if (new RegExp('(19|20)\\d{2}' + md).test(s) || new RegExp('(^|\\D)\\d{2}' + md + '(\\D|$)').test(s))
+    r.push('생년월일처럼 보이는 숫자가 들어 있어요');
+  if (/01[016789]\d{7,8}/.test(digits))
+    r.push('휴대전화 번호처럼 보이는 숫자가 들어 있어요');
+  if (withEmail && s.indexOf('@') > -1)
+    r.push("'@'가 있어 이메일 주소처럼 보여요");
+  if (name && name.length >= 2 && low.indexOf(name.toLowerCase()) > -1)
+    r.push('입력한 이름·별명이 그대로 들어 있어요');
+  return r;
+}
+
+// ===== 아이디 평가 =====
+function evalId(id, name){
+  if (!id) return null;
+  const reasons = personalHits(id, name, true);
+  let level = reasons.length ? 'danger' : 'ok';
+  const low = id.toLowerCase(), base = low.replace(/\d+$/, '');
+  if (COMMON_ID.indexOf(low) > -1 || COMMON_ID.indexOf(base) > -1){
+    reasons.push('아주 흔한 아이디라 공격자가 가장 먼저 시도해요'); level = worst([level, 'warn']);
+  }
+  if (id.length < 4){ reasons.push('너무 짧아요 (4자 이상 권장)'); level = worst([level, 'warn']); }
+  if (/^\d+$/.test(id)){ reasons.push('숫자로만 되어 있어요'); level = worst([level, 'warn']); }
+  if (!reasons.length) reasons.push('개인정보로 보이는 패턴이 발견되지 않았어요');
+  return { level, reasons };
+}
+
+// ===== 비밀번호 평가 =====
+function evalPw(pw){
+  if (!pw) return null;
+  const t = {
+    len: pw.length >= 12, lower: /[a-z]/.test(pw), upper: /[A-Z]/.test(pw),
+    digit: /\d/.test(pw), special: /[^A-Za-z0-9]/.test(pw)
+  };
+  // 점수: 길이(최대 40) + 문자 종류(최대 40) + 길이 보너스(최대 20)
+  let score = Math.min(pw.length, 16) * 2.5;
+  score += (Number(t.lower) + Number(t.upper) + Number(t.digit) + Number(t.special)) * 10;
+  if (pw.length >= 12) score += 10;
+  if (pw.length >= 16) score += 10;
+
+  const warns = [], low = pw.toLowerCase();
+  const common = COMMON_PW.some(w => low === w || (w.length >= 4 && low.indexOf(w) > -1));
+  if (common){ warns.push('누구나 가장 먼저 시도하는 비밀번호(또는 그 일부)예요'); score = Math.min(score, 10); }
+  if (/(.)\1{2,}/.test(pw)){ warns.push('같은 문자가 3번 이상 반복돼요'); score -= 15; }
+  if (hasSeq(low, 4)){ warns.push('1234, abcd 같은 연속 문자가 있어요'); score -= 15; }
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const level = score < 40 ? 'danger' : score < 70 ? 'warn' : 'ok';
+  const word = score < 40 ? '약함' : score < 70 ? '보통' : '강함';
+  return { t, score, level, word, warns, common };
+}
+
+function tipFor(r){
+  if (!r.t.len) return '12자 이상으로 늘려 보세요.';
+  if (!r.t.upper) return '대문자를 하나 이상 섞어 보세요.';
+  if (!r.t.lower) return '소문자를 하나 이상 섞어 보세요.';
+  if (!r.t.digit) return '숫자를 하나 이상 섞어 보세요.';
+  if (!r.t.special) return '특수문자를 하나 이상 섞어 보세요.';
+  if (r.warns.length) return '흔한 단어·반복·연속 문자를 피해서 다시 만들어 보세요.';
+  return '좋아요! 사이트마다 서로 다른 비밀번호를 쓰는 것도 잊지 마세요.';
+}
+
+// 비밀번호의 구체적인 문제점을 한 줄씩 정리
+function pwProblems(r, pw){
+  const out = [];
+  if (!r.t.len) out.push('길이가 ' + pw.length + '자예요 (12자 이상 권장)');
+  if (!r.t.lower) out.push('소문자가 없어요');
+  if (!r.t.upper) out.push('대문자가 없어요');
+  if (!r.t.digit) out.push('숫자가 없어요');
+  if (!r.t.special) out.push('특수문자가 없어요');
+  r.warns.forEach(w => out.push(w));
+  return out.length ? out : ['문제점이 발견되지 않았어요'];
+}
+
+// ===== 예상 해독 시간 (경우의 수 / 2 / 초당 시도 횟수) =====
+const GUESSES_PER_SEC = 1e10;
+function crackTime(pw, common){
+  if (common) return '즉시';
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/\d/.test(pw)) pool += 10;
+  if (/[^A-Za-z0-9]/.test(pw)) pool += 33;
+  return fmtTime(Math.pow(pool, pw.length) / 2 / GUESSES_PER_SEC);
+}
+function fmtTime(s){
+  const f = (n) => Math.round(n).toLocaleString('ko-KR');
+  if (s < 1) return '1초 미만';
+  if (s < 60) return f(s) + '초';
+  if (s < 3600) return f(s / 60) + '분';
+  if (s < 86400) return f(s / 3600) + '시간';
+  const y = s / 31557600;
+  if (y < 1) return f(s / 86400) + '일';
+  if (y < 1e4) return f(y) + '년';
+  if (y < 1e8) return f(y / 1e4) + '만 년';
+  if (y < 1e12) return f(y / 1e8) + '억 년';
+  return '사실상 불가능 (1조 년 이상)';
+}
+
+// ===== 아이디·비밀번호 연계 평가 =====
+function evalLink(id, pw, name){
+  if (!id || !pw) return null;
+  const li = id.toLowerCase(), lp = pw.toLowerCase(), reasons = [];
+  let level = 'ok';
+  if (li.length >= 3 && lp.indexOf(li) > -1){
+    reasons.push('비밀번호에 아이디가 그대로 들어 있어요'); level = 'danger';
+  } else if (lp.length >= 3 && li.indexOf(lp) > -1){
+    reasons.push('아이디에 비밀번호가 그대로 들어 있어요'); level = 'danger';
+  } else if (li.length >= 3 && lp.indexOf(li.split('').reverse().join('')) > -1){
+    reasons.push('아이디를 거꾸로 쓴 부분이 비밀번호에 있어요'); level = 'danger';
+  } else {
+    const L = lcsLen(li, lp);
+    if (L >= 4 || (L >= 3 && L >= li.length * 0.6)){
+      reasons.push('아이디와 ' + L + '글자 이상 겹쳐서 추측하기 쉬워요'); level = 'warn';
+    }
+  }
+  const ph = personalHits(pw, name, false);
+  if (ph.length){ ph.forEach(h => reasons.push('비밀번호에: ' + h)); level = 'danger'; }
+  if (!reasons.length) reasons.push('아이디와 비밀번호가 서로 닮지 않았어요');
+  return { level, reasons };
+}
+
+// ===== 화면 갱신 =====
+function update(){
+  const id = $('uid').value.trim(), name = $('uname').value.trim(), pw = $('pw').value;
+
+  const ri = evalId(id, name);
+  if (ri){ setBadge($('idBadge'), ri.level); fillList($('idReasons'), ri.reasons); }
+  else { setBadge($('idBadge'), null); fillList($('idReasons'), ['아이디를 입력하면 바로 점검해요.']); }
+
+  const rp = evalPw(pw);
+  const fill = $('barFill');
+  document.querySelectorAll('#checks li').forEach(li => {
+    li.className = rp ? (rp.t[li.dataset.k] ? 'pass' : 'fail') : '';
+  });
+  if (rp){
+    fill.className = 'fill ' + LEVEL[rp.level].cls; fill.style.width = Math.max(rp.score, 4) + '%';
+    $('levelText').textContent = rp.word; $('scoreText').textContent = '(' + rp.score + '점)';
+    $('tip').textContent = tipFor(rp);
+    fillList($('pwWarns'), rp.warns);
+    $('crackText').textContent = crackTime(pw, rp.common);
+  } else {
+    fill.className = 'fill'; fill.style.width = '0';
+    $('levelText').textContent = '입력 대기'; $('scoreText').textContent = '';
+    $('tip').textContent = '비밀번호를 입력하면 개선 팁을 알려줘요.';
+    fillList($('pwWarns'), []); $('crackText').textContent = '-';
+  }
+
+  // 요약 카드: 아이디 / 비밀번호 / 연계 위험별로 문제점을 한 줄씩 보여준다
+  setBadge($('sumIdBadge'), ri ? ri.level : null);
+  fillList($('sumIdList'), ri ? ri.reasons : ['아이디를 입력하면 점검해요.']);
+  setBadge($('sumPwBadge'), rp ? rp.level : null);
+  fillList($('sumPwList'), rp ? pwProblems(rp, pw) : ['비밀번호를 입력하면 점검해요.']);
+
+  const rl = evalLink(id, pw, name);
+  setBadge($('linkBadge'), rl ? rl.level : null);
+  fillList($('linkReasons'), rl ? rl.reasons : ['아이디와 비밀번호를 모두 입력하면 서로 닮았는지 확인해요.']);
+
+  const levels = [ri, rp, rl].filter(Boolean).map(r => r.level);
+  setBadge($('totalBadge'), levels.length ? worst(levels) : null);
+}
+
+// ===== 추천 아이디 =====
+function genIds(name){
+  const out = [];
+  let guard = 0;
+  while (out.length < 5 && guard++ < 100){
+    const ko = out.length % 2 === 0;   // 한글·영어를 번갈아 (한글 3개 + 영어 2개)
+    const id = ko
+      ? ADJ_KO[rnd(ADJ_KO.length)] + NOUN_KO[rnd(NOUN_KO.length)] + (rnd(90) + 10)
+      : ADJ[rnd(ADJ.length)] + '_' + NOUN[rnd(NOUN.length)] + (rnd(90) + 10);
+    if (out.indexOf(id) === -1 && evalId(id, name).level === 'ok') out.push(id);
+  }
+  return out;
+}
+$('idGen').addEventListener('click', () => {
+  const box = $('idList'), msg = $('idMsg'); box.textContent = '';
+  try {
+    const ids = genIds($('uname').value.trim());
+    if (!ids.length){ msg.textContent = '추천 아이디를 만들지 못했어요. 이름·별명 칸을 비우고 다시 눌러 보세요.'; return; }
+    ids.forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sub'; b.textContent = id;
+      b.addEventListener('click', () => { $('uid').value = id; update(); });
+      box.appendChild(b);
+    });
+    msg.textContent = '추천 아이디 ' + ids.length + '개예요. 누르면 아이디 칸에 들어가요. (한글 아이디는 사이트에 따라 쓸 수 없을 수 있어요.)';
+  } catch (e) {
+    msg.textContent = '추천 아이디를 만들 수 없어요: ' + e.message;
+  }
+});
+
+// ===== 랜덤 비밀번호 생성기 =====
+function genPw(len, types){
+  const pools = types.map(k => SETS[k]), all = pools.join('');
+  const out = pools.map(p => p[rnd(p.length)]);            // 선택한 종류를 최소 1개씩 보장
+  while (out.length < len) out.push(all[rnd(all.length)]);
+  for (let i = out.length - 1; i > 0; i--){                // Fisher–Yates 셔플
+    const j = rnd(i + 1); [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out.join('');
+}
+$('len').addEventListener('input', () => { $('lenOut').textContent = $('len').value; });
+$('gen').addEventListener('click', () => {
+  const types = Array.from(document.querySelectorAll('#checker fieldset input:checked')).map(c => c.value);
+  if (!types.length){ $('genMsg').textContent = '문자 종류를 하나 이상 선택하세요.'; return; }
+  try {
+    $('genOut').value = genPw(Number($('len').value), types);
+    $('genMsg').textContent = '새 비밀번호를 만들었어요. 저장이 필요하면 복사하세요.';
+  } catch (e) {
+    $('genMsg').textContent = '비밀번호를 만들 수 없어요: ' + e.message;
+  }
+});
+$('copy').addEventListener('click', async () => {
+  const v = $('genOut').value;
+  if (!v){ $('genMsg').textContent = '먼저 비밀번호를 생성하세요.'; return; }
+  try { await navigator.clipboard.writeText(v); $('genMsg').textContent = '복사했어요.'; }
+  catch (e) { $('genOut').select(); $('genMsg').textContent = '자동 복사가 막혀 있어요. 선택된 글자를 직접 복사하세요.'; }
+});
+$('apply').addEventListener('click', () => {
+  const v = $('genOut').value;
+  if (!v){ $('genMsg').textContent = '먼저 비밀번호를 생성하세요.'; return; }
+  $('pw').value = v; update();
+});
+
+// ===== 보기/숨기기, 입력 이벤트 =====
+$('toggle').addEventListener('click', () => {
+  const show = $('pw').type === 'password';
+  $('pw').type = show ? 'text' : 'password';
+  $('toggle').textContent = show ? '숨기기' : '보기';
+  $('toggle').setAttribute('aria-pressed', String(show));
+});
+['uid', 'uname', 'pw'].forEach(id => $(id).addEventListener('input', update));
+update();
+// ===== Q&A 화면의 빠른 도구 (위와 같은 점검·생성 로직을 다시 사용) =====
+function qUpdate(){
+  const pw = $('qPw').value, r = evalPw(pw), fill = $('qBar');
+  if (!r){
+    fill.className = 'fill'; fill.style.width = '0';
+    $('qLevel').textContent = '입력 대기'; fillList($('qProblems'), []);
+    $('qTip').textContent = '비밀번호를 입력하면 바로 점검해요.'; $('qCrack').textContent = '-';
+    return;
+  }
+  fill.className = 'fill ' + LEVEL[r.level].cls; fill.style.width = Math.max(r.score, 4) + '%';
+  $('qLevel').textContent = r.word + ' (' + r.score + '점)';
+  fillList($('qProblems'), pwProblems(r, pw));
+  $('qTip').textContent = tipFor(r);
+  $('qCrack').textContent = crackTime(pw, r.common);
+}
+$('qPw').addEventListener('input', qUpdate);
+$('qLen').addEventListener('input', () => { $('qLenOut').textContent = $('qLen').value; });
+$('qGen').addEventListener('click', () => {
+  const types = Array.from(document.querySelectorAll('#qna fieldset input:checked')).map(c => c.value);
+  if (!types.length){ $('qMsg').textContent = '문자 종류를 하나 이상 선택하세요.'; return; }
+  try {
+    $('qGenOut').value = genPw(Number($('qLen').value), types);
+    $('qMsg').textContent = '새 비밀번호를 만들었어요.';
+  } catch (e) { $('qMsg').textContent = '비밀번호를 만들 수 없어요: ' + e.message; }
+});
+$('qCopy').addEventListener('click', async () => {
+  const v = $('qGenOut').value;
+  if (!v){ $('qMsg').textContent = '먼저 비밀번호를 생성하세요.'; return; }
+  try { await navigator.clipboard.writeText(v); $('qMsg').textContent = '복사했어요.'; }
+  catch (e) { $('qGenOut').select(); $('qMsg').textContent = '자동 복사가 막혀 있어요. 선택된 글자를 직접 복사하세요.'; }
+});
+$('qToCheck').addEventListener('click', () => {
+  const v = $('qGenOut').value;
+  if (!v){ $('qMsg').textContent = '먼저 비밀번호를 생성하세요.'; return; }
+  $('qPw').value = v; qUpdate();
+});
+$('qToggle').addEventListener('click', () => {
+  const show = $('qPw').type === 'password';
+  $('qPw').type = show ? 'text' : 'password';
+  $('qToggle').textContent = show ? '숨기기' : '보기';
+  $('qToggle').setAttribute('aria-pressed', String(show));
+});
+
+window.__checkerReady = true; // 끝까지 실행됐다는 표시
+</script>
+<script>
+window.addEventListener('load',function(){
+  if(!window.__checkerReady){
+    document.getElementById('jsWarn').hidden=false;
+    if(window.__errs.length)document.getElementById('jsErr').textContent='(오류: '+window.__errs.join(' / ')+')';
+  }
+});
+</script>
+
+</body>
+</html>
